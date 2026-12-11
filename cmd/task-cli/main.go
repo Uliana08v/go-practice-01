@@ -38,27 +38,60 @@ func NewMemoryStore() *MemoryStore { return &MemoryStore{nextID: 1} }
 
 func (s *MemoryStore) Add(title string, priority int) (Task, error) {
 	// TODO: проверьте строку и приоритет, добавьте Task, увеличьте nextID.
-	return Task{}, ErrInvalid
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return Task{}, fmt.Errorf("Название пустое: %w", ErrInvalid)
+	}
+	if priority < 1 || priority > 3 {
+		return Task{}, fmt.Errorf("Приоритет %d вне диапазона 1–3: %w", priority, ErrInvalid)
+	}
+	task := Task{
+		ID:       s.nextID,
+		Title:    title,
+		Status:   "new",
+		Priority: priority,
+	}
+	s.tasks = append(s.tasks, task)
+	s.nextID++
+
+	return task, nil
 }
 
 func (s *MemoryStore) Get(id int) (Task, error) {
 	// TODO: найдите задачу или верните ошибку через %w.
+	for _, task := range s.tasks {
+		if task.ID == id {
+			return task, nil
+		}
+	}
 	return Task{}, fmt.Errorf("id %d: %w", id, ErrNotFound)
 }
 
 func (s *MemoryStore) Complete(id int) error {
 	// TODO: изменяйте s.tasks[i], а не копию.
+	for i := range s.tasks {
+		if s.tasks[i].ID == id {
+			s.tasks[i].Status = "done"
+			return nil
+		}
+	}
 	return ErrNotFound
 }
 
 func (s *MemoryStore) Delete(id int) error {
 	// TODO: удалите задачу по индексу.
+	for i := range s.tasks {
+		if s.tasks[i].ID == id {
+			s.tasks = append(s.tasks[:i], s.tasks[i+1:]...)
+			return nil
+		}
+	}
 	return ErrNotFound
 }
 
 func (s *MemoryStore) List() []Task {
 	// TODO: верните копию среза.
-	return nil
+	return append([]Task(nil), s.tasks...)
 }
 
 func readLine(scanner *bufio.Scanner, prompt string) (string, bool) {
@@ -73,7 +106,7 @@ func report(err error) {
 	if errors.Is(err, ErrNotFound) {
 		fmt.Println("Такой задачи нет")
 	} else if errors.Is(err, ErrInvalid) {
-		fmt.Println("Неверные данные")
+		fmt.Println("Неверные данные:", err)
 	} else if err != nil {
 		fmt.Println("Ошибка:", err)
 	}
